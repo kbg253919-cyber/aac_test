@@ -1,0 +1,351 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>AAC 소통판 — 밝고 따뜻한 테마</title>
+  <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@300;400;600&family=Nunito:wght@400;700&display=swap" rel="stylesheet">
+  <style>
+    :root{
+      --bg-1: #FFF7D9; /* 연노랑 */
+      --bg-2: #FFF0F6; /* 연핑크 */
+      --bg-3: #E8F7FF; /* 연하늘 */
+
+      --card-bg: #ffffff;
+      --card-shadow: 0 8px 16px rgba(27,31,35,0.06);
+      --accent: #FF9AA2; /* 포근한 포인트 */
+      --teacher-panel-width: 360px;
+    }
+
+    html,body{height:100%;margin:0;font-family:'Quicksand', 'Nunito', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial;}
+    body{
+      background: linear-gradient(120deg,var(--bg-1) 0%, var(--bg-2) 50%, var(--bg-3) 100%);
+      -webkit-font-smoothing:antialiased;
+      display:flex;align-items:stretch;gap:20px;padding:20px;
+      box-sizing:border-box;
+      min-height:100vh;
+    }
+
+    /* Teacher panel */
+    .panel{
+      width:var(--teacher-panel-width);
+      background:rgba(255,255,255,0.9);
+      border-radius:18px;padding:18px;box-shadow:var(--card-shadow);
+      display:flex;flex-direction:column;gap:12px;flex-shrink:0;
+    }
+    .panel h2{margin:0;font-size:1.05rem;color:#333}
+    .row{display:flex;gap:8px;align-items:center}
+    label{font-size:0.9rem;color:#444}
+    input[type="text"], select{width:100%;padding:8px;border-radius:10px;border:1px solid #f0f0f0;background:#fff}
+    input[type="color"]{width:44px;height:44px;border-radius:8px;border:none;padding:0}
+    input[type="range"]{width:100%}
+    .small{font-size:0.85rem;color:#666}
+
+    .btn{padding:10px 14px;border-radius:12px;border:none;background:var(--accent);color:white;font-weight:600;cursor:pointer;box-shadow:0 6px 12px rgba(255,154,162,0.15)}
+    .btn.ghost{background:transparent;color:#555;border:1px solid rgba(0,0,0,0.06);box-shadow:none}
+    .btn.block{width:100%;display:inline-block}
+
+    .cards-preview{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+    .preview-card{background:var(--card-bg);border-radius:12px;padding:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;box-shadow:var(--card-shadow)}
+    .preview-card img{width:64px;height:64px;object-fit:cover;border-radius:10px}
+    .preview-card .label{font-size:0.9rem;color:#333}
+
+    /* Main AAC board */
+    .board-wrap{flex:1;display:flex;flex-direction:column}
+    .toolbar{display:flex;align-items:center;justify-content:space-between;padding:8px 12px}
+    .toolbar .title{font-size:1.1rem;color:#333}
+
+    .aac-board{
+      flex:1;margin:12px;border-radius:18px;padding:18px;display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:14px;align-content:start;
+      background:linear-gradient(180deg, rgba(255,255,255,0.6), rgba(255,255,255,0.45));
+      box-shadow:var(--card-shadow);
+    }
+
+    .card{
+      background:var(--card-bg);border-radius:14px;padding:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;user-select:none;touch-action:manipulation;cursor:pointer;transition:transform 220ms ease, box-shadow 220ms;
+    }
+    .card img{width:76px;height:76px;object-fit:cover;border-radius:10px}
+    .card .label{font-size:0.95rem;color:#222}
+
+    /* small teacher-return button */
+    .teacher-return{
+      position:fixed;right:18px;bottom:18px;width:48px;height:48px;border-radius:999px;background:rgba(255,255,255,0.9);display:flex;align-items:center;justify-content:center;box-shadow:var(--card-shadow);cursor:pointer;border:4px solid rgba(255,154,162,0.14)
+    }
+    .teacher-return svg{width:22px;height:22px}
+
+    /* animations */
+    .card:active{transform:scale(0.98)}
+    .card--pop{animation:pop 420ms cubic-bezier(.16,.84,.52,1)}
+    .card--shake{animation:shake 520ms ease}
+    @keyframes pop{0%{transform:scale(1)}40%{transform:scale(1.06)}100%{transform:scale(1)}}
+    @keyframes shake{0%{transform:translateX(0)}20%{transform:translateX(-6px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(4px)}100%{transform:translateX(0)}}
+
+    /* minimal UI on full-screen (child view) */
+    .minimal .toolbar{opacity:0;pointer-events:none;height:0}
+
+    /* responsive tweaks */
+    @media (max-width:900px){
+      body{padding:12px}
+      .panel{display:none}
+      .teacher-return{right:12px;bottom:12px}
+    }
+  </style>
+</head>
+<body>
+  <div class="panel" id="teacherPanel">
+    <h2>교사 설정</h2>
+    <div>
+      <label class="small">그림카드 추가 (업로드 또는 샘플 선택)</label>
+      <div class="row" style="gap:8px;">
+        <input id="fileInput" type="file" accept="image/*" />
+        <button class="btn ghost" id="addSampleBtn">샘플 추가</button>
+      </div>
+    </div>
+
+    <div>
+      <label class="small">선택된 카드 미리보기</label>
+      <div class="cards-preview" id="previewList"></div>
+    </div>
+
+    <div>
+      <label class="small">카드 테두리 색 / 굵기</label>
+      <div class="row">
+        <input type="color" id="borderColor" value="#FF9AA2" />
+        <input type="range" id="borderWidth" min="0" max="10" value="3" />
+        <span id="borderWidthValue" class="small">3 px</span>
+      </div>
+    </div>
+
+    <div>
+      <label class="small">카드 글자 기본값 (새 카드에 바로 적용)</label>
+      <input id="defaultLabel" type="text" placeholder="예: 사과, 물, 도와줘" />
+    </div>
+
+    <div class="row" style="margin-top:6px">
+      <button class="btn block" id="applyBtn">AAC 소통판 전환</button>
+    </div>
+    <div class="row" style="margin-top:6px">
+      <button class="btn ghost" id="resetBtn">재설정 (선택카드 초기화 제외)</button>
+      <button class="btn ghost" id="initBtn">초기화 (모두 삭제)</button>
+    </div>
+
+    <p class="small" style="margin-top:8px;color:#666">※ 각 카드 터치 시 약한 모션과 TTS(읽어주기)가 작동합니다. 설정은 로컬에 저장됩니다.</p>
+  </div>
+
+  <div class="board-wrap">
+    <div class="toolbar">
+      <div class="title">AAC 소통판 미리보기</div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <button class="btn ghost" id="openPanel">설정 열기</button>
+        <button class="btn" id="fullViewBtn">전체 화면 모드</button>
+      </div>
+    </div>
+
+    <div class="aac-board" id="board"></div>
+  </div>
+
+  <div class="teacher-return" id="teacherReturn" title="교사 설정으로 돌아가기" aria-hidden="false">
+    <svg viewBox="0 0 24 24" fill="none" stroke="#333" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l-6-6 6-6"/><path d="M3 12h15a3 3 0 0 1 3 3v3"/></svg>
+  </div>
+
+  <template id="cardTpl">
+    <div class="card">
+      <img src="" alt="card" />
+      <div class="label"></div>
+    </div>
+  </template>
+
+  <script>
+    // 기본 샘플 이미지(데이터 URL 또는 외부 링크 사용)
+    const SAMPLE_IMAGES = [
+      {src: 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200"><rect width="100%" height="100%" fill="%23FFF5F6"/><text x="50%" y="50%" font-size="28" dominant-baseline="middle" text-anchor="middle" fill="%23FF6B81">사과</text></svg>', label:'사과'},
+      {src: 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200"><rect width="100%" height="100%" fill="%23F0FFF9"/><text x="50%" y="50%" font-size="28" dominant-baseline="middle" text-anchor="middle" fill="%2332D296">물</text></svg>', label:'물'},
+      {src: 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200"><rect width="100%" height="100%" fill="%23FFF7E6"/><text x="50%" y="50%" font-size="26" dominant-baseline="middle" text-anchor="middle" fill="%23FFB86B">도와줘</text></svg>', label:'도와줘'}
+    ];
+
+    // 저장 키
+    const STORAGE_KEY = 'aac_board_v1';
+
+    // DOM
+    const previewList = document.getElementById('previewList');
+    const fileInput = document.getElementById('fileInput');
+    const addSampleBtn = document.getElementById('addSampleBtn');
+    const borderColor = document.getElementById('borderColor');
+    const borderWidth = document.getElementById('borderWidth');
+    const borderWidthValue = document.getElementById('borderWidthValue');
+    const defaultLabel = document.getElementById('defaultLabel');
+    const applyBtn = document.getElementById('applyBtn');
+    const resetBtn = document.getElementById('resetBtn');
+    const initBtn = document.getElementById('initBtn');
+    const board = document.getElementById('board');
+    const teacherReturn = document.getElementById('teacherReturn');
+    const openPanel = document.getElementById('openPanel');
+    const teacherPanel = document.getElementById('teacherPanel');
+    const fullViewBtn = document.getElementById('fullViewBtn');
+
+    // 앱 상태
+    let state = {
+      cards: [], // {src,label}
+      borderColor: borderColor.value,
+      borderWidth: parseInt(borderWidth.value,10),
+      defaultLabel: ''
+    };
+
+    // 초기 로드
+    function loadState(){
+      try{
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if(raw){
+          const parsed = JSON.parse(raw);
+          state = Object.assign(state, parsed);
+        } else {
+          // 기본 샘플 3개
+          state.cards = SAMPLE_IMAGES.slice();
+          state.defaultLabel = '';
+        }
+        borderColor.value = state.borderColor || borderColor.value;
+        borderWidth.value = state.borderWidth || borderWidth.value;
+        borderWidthValue.textContent = (state.borderWidth||borderWidth.value) + ' px';
+        defaultLabel.value = state.defaultLabel || '';
+      }catch(e){console.warn(e)}
+    }
+
+    function saveState(){
+      try{localStorage.setItem(STORAGE_KEY, JSON.stringify(state));}catch(e){console.warn(e)}
+    }
+
+    function renderPreview(){
+      previewList.innerHTML = '';
+      state.cards.forEach((c,idx)=>{
+        const wrap = document.createElement('div');wrap.className='preview-card';
+        const img = document.createElement('img');img.src=c.src;img.alt=c.label||('card'+(idx+1));
+        const lbl = document.createElement('div');lbl.className='label';lbl.textContent=c.label||'';
+        wrap.appendChild(img);wrap.appendChild(lbl);
+        previewList.appendChild(wrap);
+      });
+    }
+
+    function renderBoard(minimal=false){
+      board.innerHTML='';
+      document.body.classList.toggle('minimal', minimal);
+      state.cards.forEach((c,idx)=>{
+        const el = document.createElement('div');el.className='card';
+        const img = document.createElement('img');img.src=c.src;img.alt=c.label||('card'+(idx+1));
+        const lbl = document.createElement('div');lbl.className='label';lbl.textContent=c.label||'';
+        el.appendChild(img);el.appendChild(lbl);
+        // 스타일: 테두리
+        const bw = (state.borderWidth||0);
+        el.style.border = bw>0?`${bw}px solid ${state.borderColor}`:'none';
+
+        // interaction: touch -> animation + TTS
+        el.addEventListener('pointerdown', (ev)=>{
+          // small immediate animation
+          el.classList.remove('card--pop');
+          void el.offsetWidth; // reflow for retrigger
+          el.classList.add('card--pop');
+        });
+        el.addEventListener('click', async (ev)=>{
+          // add slight shake sometimes to vary
+          if(Math.random() > 0.5){
+            el.classList.add('card--shake');
+            setTimeout(()=>el.classList.remove('card--shake'),520);
+          }
+          speakText(c.label||state.defaultLabel||'');
+        });
+
+        board.appendChild(el);
+      });
+    }
+
+    // TTS wrapper
+    function speakText(text){
+      if(!text) return;
+      try{
+        // prefer SpeechSynthesisUtterance
+        const ut = new SpeechSynthesisUtterance(text);
+        // 한국어 우선
+        ut.lang = 'ko-KR';
+        // reduce rate for clarity
+        ut.rate = 0.95;
+        speechSynthesis.cancel();
+        speechSynthesis.speak(ut);
+      }catch(e){console.warn('TTS error',e)}
+    }
+
+    // 파일 업로드 처리
+    fileInput.addEventListener('change', (e)=>{
+      const f = e.target.files && e.target.files[0];
+      if(!f) return;
+      const reader = new FileReader();
+      reader.onload = ()=>{
+        const src = reader.result;
+        const label = defaultLabel.value || f.name.replace(/\.[^/.]+$/,'');
+        state.cards.push({src,label});
+        saveState();renderPreview();renderBoard();
+      };
+      reader.readAsDataURL(f);
+      // reset input
+      fileInput.value='';
+    });
+
+    addSampleBtn.addEventListener('click', ()=>{
+      SAMPLE_IMAGES.forEach(s=>state.cards.push({src:s.src,label:s.label}));
+      saveState();renderPreview();renderBoard();
+    });
+
+    borderColor.addEventListener('input', (e)=>{state.borderColor=e.target.value;saveState();renderBoard();});
+    borderWidth.addEventListener('input', (e)=>{state.borderWidth=parseInt(e.target.value,10);borderWidthValue.textContent = e.target.value + ' px';saveState();renderBoard();});
+    defaultLabel.addEventListener('input',(e)=>{state.defaultLabel=e.target.value;saveState();});
+
+    applyBtn.addEventListener('click', ()=>{
+      // apply and switch to minimal view (child facing)
+      saveState();renderBoard(true);
+      // hide teacher panel on small screens
+      if(window.innerWidth>900){
+        teacherPanel.style.display='none';
+      }
+    });
+
+    resetBtn.addEventListener('click', ()=>{
+      // reset visual settings to defaults
+      state.borderColor = '#FF9AA2';state.borderWidth=3;state.defaultLabel='';
+      borderColor.value = state.borderColor;borderWidth.value=state.borderWidth;borderWidthValue.textContent=state.borderWidth+' px';defaultLabel.value='';
+      saveState();renderPreview();renderBoard();
+    });
+
+    initBtn.addEventListener('click', ()=>{
+      if(!confirm('모든 카드와 설정을 완전히 초기화하시겠어요?')) return;
+      state.cards = [];
+      state.borderColor = '#FF9AA2';state.borderWidth=3;state.defaultLabel='';
+      saveState();renderPreview();renderBoard();
+      teacherPanel.style.display='flex';
+    });
+
+    teacherReturn.addEventListener('click', ()=>{
+      // show teacher panel
+      teacherPanel.style.display='flex';
+      renderBoard(false);
+    });
+
+    openPanel.addEventListener('click', ()=>{teacherPanel.style.display='flex';renderBoard(false);});
+
+    fullViewBtn.addEventListener('click', ()=>{
+      // try to enter browser fullscreen for focused use (tablet browsers may vary)
+      if(!document.fullscreenElement){
+        document.documentElement.requestFullscreen().catch(()=>{});
+      } else {
+        document.exitFullscreen().catch(()=>{});
+      }
+    });
+
+    // initial render
+    loadState();renderPreview();renderBoard();
+
+    // keyboard accessibility: press Escape to go back to teacher panel
+    window.addEventListener('keydown',(e)=>{ if(e.key==='Escape'){ teacherPanel.style.display='flex'; renderBoard(false);} });
+
+    // touch optimization: prevent double-tap zoom on iOS (basic)
+    document.addEventListener('touchstart', (e)=>{}, {passive:true});
+  </script>
+</body>
+</html>
